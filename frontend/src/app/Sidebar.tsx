@@ -2,6 +2,7 @@ import { FileText, MessagesSquare, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api, type ChangeSummary, type Project, type SystemStatus } from "../api/client";
 import { Button, ConfirmDialog, IconButton, Notice } from "../ui/controls";
+import { SignOutButton } from "./SignOutButton";
 import { goTo, hrefTo, PROJECTS_HREF, type View } from "./route";
 import { errorText, type Resource } from "./useResource";
 
@@ -100,6 +101,7 @@ export function Sidebar({
           {system.planner_model}
         </span>
       </p>
+      <SignOutButton className="mt-2 justify-start px-2.5" />
       {isDeleting && (
         <ConfirmDialog
           title={`Delete ${project.name}?`}

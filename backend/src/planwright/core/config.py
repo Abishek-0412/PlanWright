@@ -96,8 +96,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _protect_public_copy(self) -> Self:
-        if self.public_host and len(self.password.get_secret_value()) < 16:
-            raise ValueError("PLANWRIGHT_PUBLIC_HOST needs a PLANWRIGHT_PASSWORD of at least 16 characters")
+        if self.public_host and not self.password.get_secret_value():
+            raise ValueError("PLANWRIGHT_PUBLIC_HOST needs a PLANWRIGHT_PASSWORD")
         return self
 
     @model_validator(mode="after")

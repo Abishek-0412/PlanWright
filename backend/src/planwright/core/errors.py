@@ -8,6 +8,13 @@ class NotFoundError(PlanwrightError):
     status_code = 404
 
 
+class WrongPasswordError(PlanwrightError):
+    status_code = 401
+
+    def __init__(self) -> None:
+        super().__init__("That password isn’t right. Check it and try again.")
+
+
 class ConflictError(PlanwrightError):
     status_code = 409
 

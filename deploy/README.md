@@ -2,7 +2,7 @@
 
 GitHub builds and the server pulls. Pushing to `main` runs the checks, then builds `ghcr.io/abishek-0412/planwright:sha-<commit>`. You release when you choose, with one command on the server.
 
-The home page is public. Everything else asks for the password in `app.env`; any user name works. There is one shared password and no separate accounts, so everyone who has it sees the same projects.
+The home page is public. Everything else needs the password in `app.env`, entered on the sign-in page; there is no user name. Changing it signs everyone out. There is one shared password and no separate accounts, so everyone who has it sees the same projects.
 
 ## Once, on the server
 

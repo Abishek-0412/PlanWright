@@ -1,4 +1,5 @@
 import type { components } from "./schema";
+import { setAccess, type Access } from "./session";
 
 type Schemas = components["schemas"];
 export type Project = Schemas["Project"];
@@ -42,6 +43,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     throw new Error(UNREACHABLE);
   }
   if (response.ok) return response;
+  if (response.status === 401) setAccess("signed_out");
   const body: unknown = await response.json().catch(() => null);
   const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
   throw new Error(typeof detail === "string" ? detail : UNREACHABLE);
@@ -56,6 +58,9 @@ const jsonBody = (method: string, body: unknown): RequestInit => ({
 const read = async <T>(path: string, init?: RequestInit): Promise<T> => (await send(path, init)).json();
 
 export const api = {
+  session: () => read<{ access: Access }>("/session"),
+  signIn: (password: string) => read<{ access: Access }>("/session", jsonBody("POST", { password })),
+  signOut: () => send("/session", { method: "DELETE" }),
   status: () => read<SystemStatus>("/status"),
   projects: () => read<Project[]>("/projects"),
   createProject: (name: string) => read<Project>("/projects", jsonBody("POST", { name })),

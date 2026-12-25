@@ -4,11 +4,12 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from planwright.api.access import PasswordMiddleware
+from planwright.api.access import router as session_router
 from planwright.api.dependencies import AppContext
 from planwright.api.routes import router
+from planwright.api.web import web_app
 from planwright.core.config import Settings, get_settings
 from planwright.core.errors import ModelNotConfiguredError, PlanwrightError
 from planwright.db.migrations import migrate
@@ -38,6 +39,7 @@ def create_app(
     # Refuse requests addressed to any other host name (DNS rebinding).
     hosts = ["localhost", "127.0.0.1", settings.public_host]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[host for host in hosts if host])
+    app.include_router(session_router)
     app.include_router(router)
 
     @app.exception_handler(PlanwrightError)
@@ -45,7 +47,7 @@ def create_app(
         return JSONResponse({"detail": str(error)}, status_code=error.status_code)
 
     if settings.frontend_dist.is_dir():
-        app.mount("/", StaticFiles(directory=settings.frontend_dist, html=True))
+        app.mount("/", web_app(settings.frontend_dist))
     return app
 
 

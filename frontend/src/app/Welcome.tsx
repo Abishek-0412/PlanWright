@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type Project } from "../api/client";
 import { Button, Notice } from "../ui/controls";
 import { hrefTo } from "./route";
+import { SignOutButton } from "./SignOutButton";
 import { errorText } from "./useResource";
 
 export function Welcome({ projects, onOpen }: { projects: Project[]; onOpen: (project: Project) => Promise<void> }) {
@@ -24,10 +25,13 @@ export function Welcome({ projects, onOpen }: { projects: Project[]; onOpen: (pr
 
   return (
     <main className="mx-auto flex min-h-full max-w-2xl flex-col justify-center px-6 py-12">
-      <a href="#" className="mb-8 inline-flex items-center gap-2.5 self-start text-lg font-bold">
-        <img src="/icon.svg" alt="" className="size-7" />
-        Planwright
-      </a>
+      <div className="mb-8 flex items-center justify-between">
+        <a href="#" className="inline-flex items-center gap-2.5 text-lg font-bold">
+          <img src="/icon.svg" alt="" className="size-7" />
+          Planwright
+        </a>
+        <SignOutButton />
+      </div>
       <h1 className="text-3xl leading-tight font-semibold">Start with a project</h1>
       <p className="mt-3 max-w-prose text-quiet">
         Create one, add its documents and connect its code folder. Then describe the first change.
