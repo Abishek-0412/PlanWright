@@ -1,0 +1,131 @@
+/* Hallmark · checked: 2026-12-25 · genre: modern-minimal (inferred)
+ * floor: 2 FAIL, kept on purpose: 44d (the opening is a pinned scroll story, so its section is taller than the screen)
+ *   and 73 (the pages lie fanned out like a hand of cards, so they cover each other)
+ * built: the project · redesign: full · v2.0.0 */
+@import "@fontsource-variable/geist-mono";
+
+:root:has(.lp) {
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  /* Astryx's motion tokens. */
+  --duration-fast: 175ms;
+  --duration-medium: 410ms;
+  --ease-standard: cubic-bezier(0.24, 1, 0.4, 1);
+
+  overflow-x: clip;
+  & body {
+    overflow-x: clip;
+  }
+}
+.lp strong {
+  font-weight: 600;
+}
+/* Panels fade between two shades of their own colour. */
+.lp-shade {
+  background-image: linear-gradient(135deg, transparent 20%, color-mix(in oklab, var(--color-on-field) 48%, transparent));
+}
+.lp-field {
+  background-image: linear-gradient(150deg, var(--color-field-soft), transparent 70%);
+}
+
+/* A page of the example. Board.tsx places it; everything inside is sized by its width. */
+.lp-sheet {
+  position: absolute;
+  inset: 0 auto auto 0;
+  container-type: inline-size;
+  contain: layout style;
+  will-change: transform;
+  pointer-events: auto;
+}
+.lp-paper {
+  position: relative;
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--color-on-field) 45%, transparent) inset, 0 6px 18px color-mix(in oklab, var(--color-on-doc) 16%, transparent);
+}
+.lp-sheet > .lp-paper {
+  overflow: clip;
+  border-radius: inherit;
+  color: var(--color-on-doc);
+  transition: background-color var(--duration-medium);
+}
+.lp-picked {
+  background-color: var(--color-on-field);
+}
+.lp-page-title {
+  font-size: clamp(0.6875rem, 12cqw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  /* Too narrow to read: the page is a colour in its row, and the words above name the row. */
+  @container (width < 4rem) {
+    display: none;
+  }
+}
+/* The reason a page has to change, where the page is wide enough to hold it. */
+@container (width < 9rem) {
+  .lp-effect {
+    display: none;
+  }
+}
+.lp-leader {
+  flex: 1;
+  border-block-end: 2px dotted var(--color-control);
+}
+
+.lp-faq {
+  summary {
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::before {
+      content: "";
+      flex: none;
+      inline-size: 0.55rem;
+      block-size: 0.55rem;
+      margin-inline: 0.15rem 0.3rem;
+      border: solid var(--color-accent);
+      border-width: 0 2px 2px 0;
+      rotate: -45deg;
+    }
+  }
+  details[open] > summary::before {
+    rotate: 45deg;
+  }
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+  details:not([open])::details-content {
+    block-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.lp) {
+    scroll-behavior: smooth;
+  }
+  .lp-menu {
+    transition: clip-path var(--duration-medium) var(--ease-standard);
+    @starting-style {
+      clip-path: inset(0 0 100% 0);
+    }
+    & li {
+      transition: opacity var(--duration-medium), translate var(--duration-medium) var(--ease-standard);
+      transition-delay: calc(80ms + sibling-index() * 45ms);
+      @starting-style {
+        opacity: 0;
+        translate: 0 1.25rem;
+      }
+    }
+  }
+  .lp-faq summary::before {
+    transition: rotate var(--duration-fast) var(--ease-standard);
+  }
+  .lp-faq details::details-content {
+    transition: block-size, content-visibility;
+    transition-duration: var(--duration-medium);
+    transition-timing-function: var(--ease-standard);
+    transition-behavior: allow-discrete;
+  }
+}

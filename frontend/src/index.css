@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+
+/* Plum, coral and peach. Every colour is a role. Each has a light and a dark value; components never name raw colours. */
+@theme {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --color-*: initial;
+  --color-page: light-dark(#f9fafb, #090f18);
+  --color-rail: light-dark(#eff3f6, #04070d);
+  --color-raised: light-dark(#ffffff, #141e2b);
+  --color-hover: light-dark(#eaeff3, #222e3d);
+  --color-line: light-dark(#d7dadd, #303b47);
+  --color-control: light-dark(#717882, #6d7883);
+  --color-ink: light-dark(#141e2b, #f4f7f9);
+  --color-quiet: light-dark(#4b545f, #9fabb4);
+  --color-accent: light-dark(#2f4d70, #d5e1e8);
+  --color-accent-strong: light-dark(#203751, #e6edf1);
+  --color-on-accent: light-dark(#f9fafb, #141e2b);
+  --color-tint: light-dark(#e5ecf1, #2a3746);
+  --color-highlight: #9fbad6;
+  --color-checked: light-dark(#d3dae2, #435060);
+  --color-indirect: #9fbad6;
+  --color-direct: light-dark(#c4945a, #e3cba9);
+  --color-direct-ink: light-dark(#7a5222, #e3cba9);
+  --color-indirect-ink: light-dark(#2f4d70, #b9cee3);
+  --color-danger: light-dark(#a8182c, #ff7a7f);
+  --color-danger-tint: light-dark(#fde9e8, #47202a);
+  /* Home page only. Each document of the example gets a shade of the palette. */
+  --color-doc-product: var(--color-highlight);
+  --color-doc-billing: #d5e1e8;
+  --color-doc-api: #e3cba9;
+  --color-doc-interface: #8b9dbd;
+  --color-on-doc: #141e2b;
+  --color-field: light-dark(#141e2b, #1c2633);
+  --color-field-soft: light-dark(#2b3542, #313c49);
+  --color-on-field: #f6f8fa;
+  --color-field-line: #505b67;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    accent-color: var(--color-accent);
+    scrollbar-color: var(--color-control) transparent;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(32 21 31 / 0.4);
+  }
+}
+
+@layer components {
+  .prose-text {
+    & > :first-child {
+      margin-top: 0;
+    }
+    & > :last-child {
+      margin-bottom: 0;
+    }
+    & :is(p, ul, ol, pre, table, blockquote) {
+      margin-block: 0.65rem;
+    }
+    & :is(ul, ol) {
+      padding-inline-start: 1.25rem;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+    & :is(h1, h2, h3, h4) {
+      margin: 1.1rem 0 0.35rem;
+      font-weight: 650;
+    }
+    & code {
+      font-size: 0.875em;
+      background: var(--color-hover);
+      border-radius: 0.25rem;
+      padding: 0.1em 0.3em;
+    }
+    & pre {
+      overflow-x: auto;
+      background: var(--color-rail);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+    }
+    & pre code {
+      background: none;
+      padding: 0;
+    }
+    & :is(th, td) {
+      border: 1px solid var(--color-line);
+      padding: 0.3rem 0.5rem;
+      text-align: start;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

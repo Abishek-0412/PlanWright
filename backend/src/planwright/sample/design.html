@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My loans</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c1917; background: #fff; padding: 24px; max-width: 760px; margin-inline: auto; }
+  h1 { font-size: 26px; line-height: 1.2; margin-bottom: 20px; }
+  .message { background: #ecf5ee; color: #14532d; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
+  ul { list-style: none; padding: 0; }
+  li { display: grid; grid-template-columns: 52px 1fr auto; gap: 4px 16px; padding: 18px 0; border-top: 1px solid #e2e4df; align-items: center; }
+  .cover { width: 52px; height: 74px; border-radius: 4px; }
+  h2 { font-size: 17px; line-height: 1.35; }
+  p { color: #57534e; }
+  .due { color: #1c1917; margin-top: 4px; }
+  .late { font-weight: 650; color: #9a3412; }
+  .action { text-align: right; font-size: 15px; max-width: 200px; }
+  button { font: inherit; font-weight: 600; color: #fff; background: #14532d; border: 0; border-radius: 8px; padding: 10px 20px; margin-bottom: 4px; }
+  button:disabled { background: #e2e4df; color: #57534e; }
+  .error { color: #9a3412; }
+  @media (max-width: 520px) { li { grid-template-columns: 52px 1fr; } .action { grid-column: 2; text-align: left; max-width: none; margin-top: 8px; } }
+</style>
+</head>
+<body>
+<h1>My loans</h1>
+<p class="message" role="status">The Overstory is renewed until 2 February.</p>
+<ul>
+  <li><div class="cover" style="background:#7c5a3a"></div><div><h2>The Left Hand of Darkness</h2><p>Ursula K. Le Guin</p><p class="due"><span class="late">Overdue by 3 days.</span> Was due 9 January</p></div><div class="action">Overdue books can't be renewed. Return it to the desk.</div></li>
+  <li><div class="cover" style="background:#2f5d62"></div><div><h2>Piranesi</h2><p>Susanna Clarke</p><p class="due">Due 14 January</p></div><div class="action"><button>Renew</button><p>New date: 4 February</p></div></li>
+  <li><div class="cover" style="background:#8a3b2e"></div><div><h2>Small Things Like These</h2><p>Claire Keegan</p><p class="due">Due 16 January</p></div><div class="action">Someone is waiting for this book</div></li>
+  <li><div class="cover" style="background:#3f4a7a"></div><div><h2>Exhalation</h2><p>Ted Chiang</p><p class="due">Due 18 January</p></div><div class="action"><button disabled>Renewing</button></div></li>
+  <li><div class="cover" style="background:#5b6b2f"></div><div><h2>Braiding Sweetgrass</h2><p>Robin Wall Kimmerer</p><p class="due">Due 20 January</p></div><div class="action"><button>Renew</button><p class="error">Could not renew. Try again.</p></div></li>
+  <li><div class="cover" style="background:#46604f"></div><div><h2>The Overstory</h2><p>Richard Powers</p><p class="due">Due 2 February</p></div><div class="action">No renewals left</div></li>
+</ul>
+</body>
+</html>

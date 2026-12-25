@@ -1,0 +1,21 @@
+# Planwright on the server. Started only by deploy.sh. The data is a plain folder next to this file,
+# so nothing Docker does to the container can remove it.
+name: planwright
+services:
+  app:
+    image: ${PLANWRIGHT_IMAGE:?}:${PLANWRIGHT_VERSION:?}
+    restart: unless-stopped
+    user: ${PLANWRIGHT_USER:?}
+    env_file: app.env
+    ports: ["127.0.0.1:8010:8010"] # this machine only; instabox-port publishes it
+    volumes: ["./data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8010/', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s

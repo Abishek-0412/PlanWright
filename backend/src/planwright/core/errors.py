@@ -1,0 +1,29 @@
+class PlanwrightError(Exception):
+    """An expected failure. The message is safe to show to the user."""
+
+    status_code = 400
+
+
+class NotFoundError(PlanwrightError):
+    status_code = 404
+
+
+class ConflictError(PlanwrightError):
+    status_code = 409
+
+
+class UnreadableFileError(PlanwrightError):
+    status_code = 422
+
+
+class ModelError(PlanwrightError):
+    status_code = 502
+
+
+class ModelNotConfiguredError(ModelError):
+    status_code = 503
+
+    def __init__(self) -> None:
+        super().__init__(
+            "No OpenRouter key is set. Add OPENROUTER_API_KEY to backend/.env and restart the server."
+        )
