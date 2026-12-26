@@ -101,15 +101,25 @@ class LangChainModel:
         _add_usage(usage, reply)
         return str(reply.text)
 
-    async def stream(self, system: str, messages: list[ChangeMessage]) -> AsyncIterator[str]:
+    async def stream(self, system: str, messages: list[ChangeMessage], usage: Usage) -> AsyncIterator[str]:
         history: list[BaseMessage] = [
             HumanMessage(message.content) if message.role == "user" else AIMessage(message.content)
             for message in messages
         ]
+        prompt = [SystemMessage(system), *history]
+
+        async def begin(model: BaseChatModel) -> tuple[BaseMessage, AsyncIterator[BaseMessage]]:
+            chunks = aiter(model.astream(prompt))
+            return await anext(chunks), chunks
+
         try:
-            async for chunk in self._models["reader"][0].astream([SystemMessage(system), *history]):
+            # Another model can take over only until the first words have been shown.
+            chunk, rest = await _first_answer(self._models["reader"], begin, self._timeout_seconds)
+            while chunk is not None:
+                _add_usage(usage, chunk)
                 if text := str(chunk.text):
                     yield text
+                chunk = await anext(rest, None)
         except Exception as error:
             raise _to_model_error(error, self._explain) from error
 

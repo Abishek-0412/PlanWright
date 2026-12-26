@@ -294,7 +294,7 @@ class ScriptedModel:
     async def write(self, role: ModelRole, system: str, prompt: str, usage: Usage) -> str:
         return Path(__file__).with_name("design.html").read_text()
 
-    async def stream(self, system: str, messages: list[ChangeMessage]) -> AsyncIterator[str]:
+    async def stream(self, system: str, messages: list[ChangeMessage], usage: Usage) -> AsyncIterator[str]:
         for word in "A loan lasts 21 days, and a member can hold five at a time [1].".split(" "):
             yield word + " "
 

@@ -10,3 +10,4 @@ data/
 .impeccable/
 .local/
 app.env
+*credentials*.md

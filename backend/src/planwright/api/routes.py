@@ -14,6 +14,7 @@ from planwright.api.dependencies import (
     get_mapping,
     get_planner,
     get_projects,
+    get_vectors,
 )
 from planwright.api.schemas import (
     ChangeDetail,
@@ -35,6 +36,7 @@ from planwright.ingestion.sections import split_sections
 from planwright.repositories.changes import ChangeRepository
 from planwright.repositories.documents import DocumentRepository
 from planwright.repositories.projects import ProjectRepository
+from planwright.retrieval.vectors import VectorStore
 from planwright.sample.seed import create_sample
 from planwright.services.answering import AnsweringService
 from planwright.services.handoff import render_handoff
@@ -79,7 +81,13 @@ async def create_sample_project(
 
 
 @router.delete("/projects/{project_id}", status_code=204)
-def delete_project(project_id: int, projects: ProjectRepository = Depends(get_projects)) -> None:
+async def delete_project(
+    project_id: int,
+    projects: ProjectRepository = Depends(get_projects),
+    vectors: VectorStore = Depends(get_vectors),
+) -> None:
+    projects.get(project_id)
+    await vectors.forget_project(project_id)
     projects.delete(project_id)
 
 

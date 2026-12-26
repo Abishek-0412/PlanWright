@@ -17,10 +17,13 @@ export type CodeFolder = Schemas["CodeFolderOut"];
 export type CodeCheck = Schemas["CodeCheck"];
 export type Stage = "map" | "scan" | "code" | "analyse" | "plan" | "design";
 
+export type AnswerUsage = { seconds: number; input_tokens: number; output_tokens: number };
+
 /** Mirrors backend services/events.py. Streams are not described by OpenAPI. */
 export type JobEvent =
   | { type: "text"; delta: string }
   | { type: "sources"; sources: Source[] }
+  | ({ type: "usage" } & AnswerUsage)
   | {
       type: "progress";
       stage: Stage;

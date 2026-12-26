@@ -19,6 +19,15 @@ class SourcesEvent(BaseModel):
     sources: list[SourceSnapshot]
 
 
+class UsageEvent(BaseModel):
+    """What one answer took."""
+
+    type: Literal["usage"] = "usage"
+    seconds: float
+    input_tokens: int
+    output_tokens: int
+
+
 class ProgressEvent(BaseModel):
     type: Literal["progress"] = "progress"
     stage: Stage
@@ -40,5 +49,6 @@ class ErrorEvent(BaseModel):
 
 
 JobEvent = Annotated[
-    TextEvent | SourcesEvent | ProgressEvent | ChangedEvent | ErrorEvent, Field(discriminator="type")
+    TextEvent | SourcesEvent | UsageEvent | ProgressEvent | ChangedEvent | ErrorEvent,
+    Field(discriminator="type"),
 ]

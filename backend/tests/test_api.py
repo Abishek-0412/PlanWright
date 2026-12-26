@@ -49,6 +49,7 @@ def test_chat_cites_sections_of_this_project_only(client, project_id, run_job, l
     assert events[0]["type"] == "sources"
     assert any(source["heading"].endswith("Borrowing") for source in events[0]["sources"])
     assert "other.md" not in {source["document"] for source in events[0]["sources"]}
+    assert events[-1]["type"] == "usage" and events[-1]["seconds"] >= 0
 
 
 def test_question_syntax_cannot_break_search(client, library, run_job):

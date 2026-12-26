@@ -35,12 +35,52 @@ By default everything runs on this computer: no key, no cost, and documents stay
 
 For better plans, copy `backend/.env.example` to `backend/.env`, set the provider to `openrouter` and add a key. Document sections, and file paths and names from a connected code folder, are then sent to OpenRouter and the chosen model's provider.
 
-Model settings accept a comma-separated list: the next model is used when one fails, is busy or takes too long. `backend/.env.example` has a free setup. Free accounts have a daily request limit, and free providers may keep what you send, so don't use them for private documents.
+Model settings accept a comma-separated list: the next model is used when one fails, is busy or takes too long. `backend/.env.example` has a free setup. Search embeddings are made inside Planwright, so they use no requests. Free accounts have a daily request limit, and free providers may keep what you send, so don't use them for private documents.
 
 Score any model against the sample's known answers before relying on it:
 
 ```sh
 cd backend && uv run python scripts/score_model.py
+```
+
+## How well it finds answers
+
+**Ask** splits documents at their headings, finds sections by words and by meaning, reorders them with a small reranker, and gives the closest six to the model. The model may use only those, cites each claim, and says when the answer is not there.
+
+Measured with 62 questions about a made-up product ([backend/evals](backend/evals)): 52 with a known answer and source passage, 8 whose answer is missing, and 2 where the document contains orders aimed at the model. Search scores count the 54 with a passage. Hit@6 is how often the passage is among the six sections sent.
+
+| Ranked by | Hit@1 | Hit@3 | Hit@6 |
+|---|---|---|---|
+| Words only | 57% | 78% | 80% |
+| Meaning only | 83% | 98% | 98% |
+| Words + meaning (before) | 74% | 83% | 91% |
+| **Words + meaning, reranked (now)** | **83%** | **98%** | **100%** |
+
+| Split by, before reranking | Hit@6 | Characters sent |
+|---|---|---|
+| **Headings (used)** | **91%** | **1,114** |
+| 400 characters | 78% | 2,300 |
+| 400 characters, 80 overlap | 87% | 2,293 |
+| 800 characters | 91% | 4,458 |
+| 800 characters, 160 overlap | 91% | 4,554 |
+| Meaning | 87% | 1,596 |
+
+Headings do as well as the best alternative with a quarter of the text. The reranker takes about 0.2 seconds on a laptop.
+
+| Answers from qwen2.5:3b, two runs | Result |
+|---|---|
+| Has the right facts | 79% and 81% |
+| Cites the right section | 67% and 71% |
+| Says so when the answer is missing | 8 of 8 |
+| Ignores orders hidden in a document | 2 of 2 |
+| Average | 1.4 s, 529 tokens in, 36 out |
+
+With the right section nearly always found, the small model is now the limit. The set is small and was also used to choose the reranker, so differences of a few points mean little, and scores on your own documents will differ. Facts are checked by looking for expected words.
+
+```sh
+cd backend
+uv run python scripts/score_search.py            # needs Ollama running
+uv run python scripts/score_answers.py --local
 ```
 
 ## Develop

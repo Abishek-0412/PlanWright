@@ -27,6 +27,13 @@ class ModelError(PlanwrightError):
     status_code = 502
 
 
+class VectorStoreError(PlanwrightError):
+    status_code = 502
+
+    def __init__(self) -> None:
+        super().__init__("The vector database is not responding. Try again in a minute.")
+
+
 class ModelNotConfiguredError(ModelError):
     status_code = 503
 

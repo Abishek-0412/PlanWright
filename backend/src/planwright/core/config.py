@@ -27,6 +27,9 @@ class ProviderDefaults:
     code_max_chars: int
 
 
+# Runs inside Planwright instead of at the provider.
+LOCAL_EMBEDDING_MODEL = "nomic-ai/nomic-embed-text-v1.5-Q"
+
 PROVIDER_DEFAULTS = {
     "ollama": ProviderDefaults(
         reader_model="qwen2.5:3b",
@@ -43,7 +46,7 @@ PROVIDER_DEFAULTS = {
     "openrouter": ProviderDefaults(
         reader_model="anthropic/claude-haiku-5.5",
         planner_model="anthropic/claude-sonnet-5.6",
-        embedding_model="openai/text-embedding-3-small",
+        embedding_model=LOCAL_EMBEDDING_MODEL,
         parallel_calls=4,
         context_tokens=1_000_000,
         max_output_tokens=24_000,
@@ -82,6 +85,12 @@ class Settings(BaseSettings):
     # OpenRouter only. "off" makes slow free models usable; empty leaves it to the model.
     reasoning_effort: Literal["", "off", "low", "medium", "high"] = ""
     model_timeout_seconds: int = 300
+
+    # Empty keeps embeddings in SQLite. A hosted copy can use a Qdrant vector database instead.
+    qdrant_url: str = ""
+    qdrant_api_key: SecretStr = SecretStr("")
+    # Holds the small models that run inside Planwright: search embeddings and reordering.
+    local_models_dir: Path = BACKEND_DIR.parent / ".local" / "search-models"
 
     max_upload_mb: int = 20
     section_max_chars: int = 4_000

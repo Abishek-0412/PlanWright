@@ -11,7 +11,7 @@ import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import { ArrowDown, ArrowUp, Check, Copy, RotateCcw, Square } from "lucide-react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import remarkGfm from "remark-gfm";
-import type { Source } from "../api/client";
+import type { AnswerUsage, Source } from "../api/client";
 import { SourceLinks, useOpenSource } from "../ui/SourceViewer";
 
 const CITATION_HREF = "#cited-";
@@ -66,6 +66,7 @@ function UserMessage() {
 function AssistantMessage({ progress, canRetry }: { progress: ReactNode; canRetry: boolean }) {
   const isRunning = useAuiState((state) => state.message.status?.type === "running");
   const sources = useMessageSources();
+  const usage = useAuiState((state) => state.message.metadata.custom.usage as AnswerUsage | undefined);
   return (
     <MessagePrimitive.Root className="group">
       <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
@@ -91,6 +92,11 @@ function AssistantMessage({ progress, canRetry }: { progress: ReactNode; canRetr
             <RotateCcw className="size-3.5" aria-hidden />
             Try again
           </ActionBarPrimitive.Reload>
+          {usage && (
+            <span className="ml-auto self-center" title={`${usage.input_tokens} tokens sent, ${usage.output_tokens} received`}>
+              {usage.seconds} s, {(usage.input_tokens + usage.output_tokens).toLocaleString()} tokens
+            </span>
+          )}
         </ActionBarPrimitive.Root>
       )}
     </MessagePrimitive.Root>

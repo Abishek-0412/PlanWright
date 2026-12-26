@@ -18,7 +18,7 @@ _DATA_RULE = (
 ANSWER = f"""You answer questions about a software project from its documentation.
 Use only the sections provided. After each claim, cite its section number like [2].
 If the sections do not contain the answer, say so plainly and name what is missing. Do not guess.
-Be brief and concrete. {_DATA_RULE}"""
+Answer in full sentences. Be brief and concrete. {_DATA_RULE}"""
 
 MAP = f"""You are building a map of a software project from its documentation.
 For every section given, write a factual summary and list the features, screens, APIs, data, rules,

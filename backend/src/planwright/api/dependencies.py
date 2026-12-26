@@ -11,7 +11,9 @@ from planwright.llm.ports import LanguageModel, SectionJudge, TextEmbedder
 from planwright.repositories.changes import ChangeRepository
 from planwright.repositories.documents import DocumentRepository
 from planwright.repositories.projects import ProjectRepository
+from planwright.retrieval.reranker import Reranker
 from planwright.retrieval.search import SectionSearch
+from planwright.retrieval.vectors import QdrantVectors, SqliteVectors, VectorStore
 from planwright.services.answering import AnsweringService
 from planwright.services.mapping import MappingService
 from planwright.services.planner import PlannerService
@@ -23,6 +25,8 @@ class AppContext:
     model: LanguageModel | None
     embedder: TextEmbedder | None
     judge: SectionJudge | None = None
+    qdrant: QdrantVectors | None = None
+    reranker: Reranker | None = None
     # Jobs in progress, such as "change:4", so the same work cannot run twice at once.
     running: set[str] = field(default_factory=set)
 
@@ -57,10 +61,18 @@ def get_model(context: AppContext = Depends(get_context)) -> LanguageModel:
     return context.model
 
 
-def get_search(
+def get_vectors(
     documents: DocumentRepository = Depends(get_documents), context: AppContext = Depends(get_context)
+) -> VectorStore:
+    return context.qdrant or SqliteVectors(documents)
+
+
+def get_search(
+    documents: DocumentRepository = Depends(get_documents),
+    vectors: VectorStore = Depends(get_vectors),
+    context: AppContext = Depends(get_context),
 ) -> SectionSearch:
-    return SectionSearch(documents, context.embedder)
+    return SectionSearch(documents, context.embedder, vectors, context.reranker)
 
 
 def get_answering(

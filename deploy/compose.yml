@@ -8,6 +8,8 @@ services:
     user: ${PLANWRIGHT_USER:?}
     env_file: app.env
     ports: ["127.0.0.1:8010:8010"] # this machine only; instabox-port publishes it
+    environment:
+      PLANWRIGHT_QDRANT_URL: http://qdrant:6333
     volumes: ["./data:/data"]
     read_only: true
     tmpfs: [/tmp]
@@ -15,6 +17,27 @@ services:
     security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8010/', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # The vector database. It holds numbers and ids, not text, and Planwright fills it again if it is lost.
+  qdrant:
+    image: qdrant/qdrant:v1.21.0-unprivileged
+    restart: unless-stopped
+    user: ${PLANWRIGHT_USER:?}
+    environment:
+      QDRANT__SERVICE__API_KEY: ${PLANWRIGHT_QDRANT_API_KEY:?}
+      QDRANT__STORAGE__SNAPSHOTS_PATH: /qdrant/storage/snapshots
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports: ["127.0.0.1:6333:6333"] # this machine only, for the dashboard through an SSH tunnel
+    volumes: ["./qdrant:/qdrant/storage"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/6333"]
       interval: 10s
       timeout: 5s
       retries: 6

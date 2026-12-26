@@ -1,5 +1,5 @@
 import type { ChatModelAdapter, ThreadMessage } from "@assistant-ui/react";
-import { streamJob, type JobEvent } from "../api/client";
+import { streamJob, type AnswerUsage, type JobEvent, type Source } from "../api/client";
 
 const textOf = (message: ThreadMessage) =>
   message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
@@ -17,8 +17,12 @@ export function createAskAdapter(projectId: number): ChatModelAdapter {
           .filter((message) => message.content),
       };
       let text = "";
+      // Each update replaces the custom metadata, so the sources are sent again with the usage.
+      const custom: { sources?: Source[]; usage?: AnswerUsage } = {};
       for await (const event of streamJob(`/projects/${projectId}/chat`, body, abortSignal)) {
-        if (event.type === "sources") yield { metadata: { custom: { sources: event.sources } } };
+        if (event.type === "sources") custom.sources = event.sources;
+        if (event.type === "usage") custom.usage = event;
+        if (event.type === "sources" || event.type === "usage") yield { metadata: { custom: { ...custom } } };
         if (event.type !== "text") continue;
         text += event.delta;
         yield { content: textContent(text) };

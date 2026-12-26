@@ -24,7 +24,15 @@ instabox-port publish 8010        # prints the public address: put its name in a
 ./deploy.sh sha-<commit>
 ```
 
-It checks the settings and backs up the database to `/data/backups/planwright` before it changes anything, and keeps the newest 30 backups. Projects are in `./data`, which no release deletes. To go back, run `./deploy.sh $(cat .previous-version)`.
+It checks the settings and backs up the database to `/data/backups/planwright` before it changes anything, and keeps the newest 30 backups. Projects are in `./data` and search vectors in `./qdrant`; no release deletes either. Vectors are not backed up because Planwright makes them again. To go back, run `./deploy.sh $(cat .previous-version)`.
+
+## Look inside the vector database
+
+Qdrant accepts connections from the server only and needs the key in `app.env`. From your computer:
+
+```bash
+ssh -p 2222 -L 6333:127.0.0.1:6333 <your InstaBox address>   # then open http://localhost:6333/dashboard
+```
 
 ## Differences from your own computer
 

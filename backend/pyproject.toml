@@ -5,6 +5,7 @@ description = "Turns project docs and a change request into a build plan for a c
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.4",
+    "fastembed>=0.10.0",
     "httpx>=0.29.0",
     "langchain-core>=1.9.6",
     "langchain-ollama>=1.2.0",
@@ -15,6 +16,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pypdf>=7.4.2",
     "python-multipart>=0.0.37",
+    "qdrant-client>=1.21.0",
     "uvicorn[standard]>=0.58.0",
 ]
 

@@ -3,7 +3,7 @@
 #
 # 1. checks the settings   2. backs up the database   3. swaps the container and waits until it answers
 #
-# It never deletes ./data. Going back (./deploy.sh <old tag>) changes only the app.
+# It never deletes ./data or ./qdrant. Going back (./deploy.sh <old tag>) changes only the app.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -20,7 +20,10 @@ in_image() { docker run --rm --user "$PLANWRIGHT_USER" --env-file app.env "$@"; 
 
 [[ -f app.env ]] || die "app.env is missing (copy app.env.example and fill it in)"
 [[ $(stat -c %a app.env) == 600 ]] || die "app.env must be readable only by you: chmod 600 app.env"
-mkdir -p data "$BACKUPS" && chmod 700 data "$BACKUPS"
+PLANWRIGHT_QDRANT_API_KEY="$(sed -n 's/^PLANWRIGHT_QDRANT_API_KEY=//p' app.env)"
+export PLANWRIGHT_QDRANT_API_KEY
+[[ -n $PLANWRIGHT_QDRANT_API_KEY ]] || die "PLANWRIGHT_QDRANT_API_KEY is empty in app.env"
+mkdir -p data qdrant "$BACKUPS" && chmod 700 data qdrant "$BACKUPS"
 image="$PLANWRIGHT_IMAGE:$PLANWRIGHT_VERSION"
 
 step "Getting $image"

@@ -31,10 +31,16 @@ Turn uploaded project documents and a change request into a prompt a coding agen
 | Hosted models | OpenRouter, by setting | Better plans when a key is added |
 | Chat interface | assistant-ui with React, Vite and Tailwind | Requested |
 | Storage | One SQLite file, with FTS5 and stored embeddings | No extra services |
+| Vector database | Qdrant, by setting; the hosted copy uses it | Requested. SQLite is enough on one computer |
+| Search models | Reranker and hosted-setup embeddings run in the app (fastembed) | The free hosted embedding model failed on every call when measured |
 | PDF text | pypdf | Permissive licence, unlike PyMuPDF (AGPL) |
 | Users | One, on this computer | No login needed; the server listens on 127.0.0.1. A hosted copy has one shared password (`api/access.py`) |
 
 **Every section is read, not only search matches.** Search returns the closest sections and can miss an affected one. Search is used for chat, and as a second opinion after the scan.
+
+**Search changes are measured.** `scripts/score_search.py` and `score_answers.py` run the questions in `backend/evals`; results are in the README. Reranking raised Hit@6 from 91% to 100%. Marking texts as question or document, and weighting meaning above words, gained nothing and were left out. A longer answer instruction lowered the score and made the model obey a planted order, so it was dropped. Only Ask reranks: a change request is not a question, and the planner was not measured with it.
+
+**Qdrant holds vectors and ids, never text.** A point's id comes from the section's text, so an old vector cannot match new text, and lost data is rebuilt on the next search. If Qdrant is down, search falls back to words.
 
 **Every section needs a verdict.** When the model could list only the affected sections, a skipped section looked the same as an unaffected one. Now a section without a verdict is tried again alone, then shown as "Not checked".
 
@@ -61,7 +67,7 @@ backend/src/planwright/
   db/            connection, numbered migrations
   ingestion/     file to text, text to sections, code folder to names
   repositories/  SQL only
-  retrieval/     keyword and embedding search
+  retrieval/     keyword and embedding search, vector stores, reranker
   llm/           providers.py is the only file that names a provider
   services/      planner, code check, mapping, answering, handoff, prompts
   sample/        the finished example, also used by the tests

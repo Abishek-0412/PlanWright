@@ -5,10 +5,12 @@ from langchain_ollama import ChatOllama, OllamaEmbeddings
 from langchain_openai import OpenAIEmbeddings
 from langchain_openrouter import ChatOpenRouter
 
-from planwright.core.config import Settings
+from planwright.core.config import LOCAL_EMBEDDING_MODEL, Settings
 from planwright.core.errors import ModelNotConfiguredError
 from planwright.llm.chat_model import LangChainEmbedder, LangChainModel
 from planwright.llm.decisions import DecisionJudge
+from planwright.llm.local_embedder import LocalEmbedder
+from planwright.llm.ports import TextEmbedder
 
 _OPENROUTER_MESSAGES = {
     401: "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in backend/.env.",
@@ -19,7 +21,7 @@ _OPENROUTER_MESSAGES = {
 }
 
 
-def build_models(settings: Settings) -> tuple[LangChainModel, LangChainEmbedder]:
+def build_models(settings: Settings) -> tuple[LangChainModel, TextEmbedder]:
     if settings.model_provider == "ollama":
         return _ollama(settings)
     return _openrouter(settings)
@@ -43,7 +45,7 @@ def _reasoning(effort: str) -> dict | None:
     return {"effort": effort} if effort else None
 
 
-def _ollama(settings: Settings) -> tuple[LangChainModel, LangChainEmbedder]:
+def _ollama(settings: Settings) -> tuple[LangChainModel, TextEmbedder]:
     def create(model: str) -> BaseChatModel:
         return ChatOllama(
             model=model,
@@ -71,7 +73,7 @@ def _ollama(settings: Settings) -> tuple[LangChainModel, LangChainEmbedder]:
     )
 
 
-def _openrouter(settings: Settings) -> tuple[LangChainModel, LangChainEmbedder]:
+def _openrouter(settings: Settings) -> tuple[LangChainModel, TextEmbedder]:
     if not settings.openrouter_api_key.get_secret_value().strip():
         raise ModelNotConfiguredError()
 
@@ -91,6 +93,9 @@ def _openrouter(settings: Settings) -> tuple[LangChainModel, LangChainEmbedder]:
         status = getattr(error, "status_code", None)
         return _OPENROUTER_MESSAGES.get(status, "The model did not respond properly. Run it again.")
 
+    model = _language_model(settings, create, explain)
+    if settings.embedding_model == LOCAL_EMBEDDING_MODEL:
+        return model, LocalEmbedder(LOCAL_EMBEDDING_MODEL, settings.local_models_dir)
     embeddings = OpenAIEmbeddings(
         model=settings.embedding_model,
         api_key=settings.openrouter_api_key,
@@ -102,10 +107,7 @@ def _openrouter(settings: Settings) -> tuple[LangChainModel, LangChainEmbedder]:
         timeout=15,
         max_retries=0,
     )
-    return (
-        _language_model(settings, create, explain),
-        LangChainEmbedder(settings.embedding_model, embeddings, explain),
-    )
+    return model, LangChainEmbedder(settings.embedding_model, embeddings, explain)
 
 
 def _language_model(settings: Settings, create, explain) -> LangChainModel:
