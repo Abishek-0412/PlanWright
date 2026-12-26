@@ -43,9 +43,57 @@ Score any model against the sample's known answers before relying on it:
 cd backend && uv run python scripts/score_model.py
 ```
 
+## How your data is saved and found
+
+```mermaid
+flowchart TB
+  subgraph Saving
+    file[Markdown, text or PDF] --> text[Read the text] --> split[Split at headings]
+    split --> db[(SQLite: text, headings, line numbers, word index)]
+    db -->|first search| embed[Embedding model] --> vectors[(Qdrant or SQLite: vectors)]
+  end
+  subgraph Asking
+    question[Question] --> words[Search by words]
+    question --> meaning[Search by meaning]
+    words --> merge[Merge the two lists] --> rerank[Reranker picks the best 6] --> model[AI model] --> answer[Answer with citations]
+    meaning --> merge
+  end
+  db -.-> words
+  vectors -.-> meaning
+  db -.->|section text| rerank
+```
+
+### Saving
+
+1. **Read:** the text is taken out of the uploaded file (up to 20 MB). Each PDF page becomes a section named after its page. Scanned PDFs are refused because they hold no text. The original file is not kept.
+2. **Split:** the text is cut at its headings. A section longer than 4,000 characters is cut again at paragraphs or lines. Each one keeps its heading path and line numbers, which is how an answer can point at its source.
+3. **Save:** the sections go into SQLite, which also builds an index of their words.
+4. **Embed:** the first search in a project turns each section into a vector, a list of numbers that stands for its meaning. Vectors are saved in batches of 16. If that takes over 20 seconds, the search uses what is ready and the next one continues.
+
+Uploading a file with the same name replaces it, and only the sections that changed are embedded again. Deleting a document or project deletes its vectors too.
+
+### Finding
+
+1. **By words:** SQLite ranks the sections that share words with the question (BM25).
+2. **By meaning:** the question becomes a vector too, and the sections with the closest vectors are found.
+3. **Merge:** both lists, up to 24 sections each, are combined by rank (reciprocal rank fusion).
+4. **Rerank:** a small model reads the question next to each of the top 24 and picks the best 6.
+5. **Answer:** the text of those 6 comes from SQLite and goes to the AI model with the question. The answer streams back with numbered citations that open the source section.
+
+**Planning a change works differently:** every section is checked, not only the best matches, so nothing is missed silently. Search then adds close matches and decides what the planner reads first.
+
+### What is stored where
+
+| Data | On your computer | Hosted |
+|---|---|---|
+| Projects, section text, word index, plans | SQLite | SQLite |
+| Vectors | SQLite | Qdrant |
+
+SQLite is the main store. Qdrant holds only vectors and ids, never text, so it can be rebuilt from SQLite, and search falls back to words if it is down. Setting `PLANWRIGHT_QDRANT_URL` switches vectors to Qdrant.
+
 ## How well it finds answers
 
-**Ask** splits documents at their headings, finds sections by words and by meaning, reorders them with a small reranker, and gives the closest six to the model. The model may use only those, cites each claim, and says when the answer is not there.
+The model is told to use only the six sections it is given, cite each claim, and say when the answer is not there.
 
 Measured with 62 questions about a made-up product ([backend/evals](backend/evals)): 52 with a known answer and source passage, 8 whose answer is missing, and 2 where the document contains orders aimed at the model. Search scores count the 54 with a passage. Hit@6 is how often the passage is among the six sections sent.
 
