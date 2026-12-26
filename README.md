@@ -45,25 +45,13 @@ cd backend && uv run python scripts/score_model.py
 
 ## How your data is saved and found
 
-```mermaid
-flowchart TB
-  subgraph Saving
-    file[Markdown, text or PDF] --> text[Read the text] --> split[Split at headings]
-    split --> db[(SQLite: text, headings, line numbers, word index)]
-    db -->|first search| embed[Embedding model] --> vectors[(Qdrant or SQLite: vectors)]
-  end
-  subgraph Asking
-    question[Question] --> words[Search by words]
-    question --> meaning[Search by meaning]
-    words --> merge[Merge the two lists] --> rerank[Reranker picks the best 6] --> model[AI model] --> answer[Answer with citations]
-    meaning --> merge
-  end
-  db -.-> words
-  vectors -.-> meaning
-  db -.->|section text| rerank
-```
-
 ### Saving
+
+```mermaid
+flowchart LR
+  file[Uploaded file] --> split[Read and split at headings] --> db[(SQLite: text and word index)]
+  db -->|first search| embed[Embedding model] --> vectors[(Qdrant or SQLite: vectors)]
+```
 
 1. **Read:** the text is taken out of the uploaded file (up to 20 MB). Each PDF page becomes a section named after its page. Scanned PDFs are refused because they hold no text. The original file is not kept.
 2. **Split:** the text is cut at its headings. A section longer than 4,000 characters is cut again at paragraphs or lines. Each one keeps its heading path and line numbers, which is how an answer can point at its source.
@@ -73,6 +61,13 @@ flowchart TB
 Uploading a file with the same name replaces it, and only the sections that changed are embedded again. Deleting a document or project deletes its vectors too.
 
 ### Finding
+
+```mermaid
+flowchart LR
+  question[Question] --> words[By words: SQLite] --> merge[Merge]
+  question --> meaning[By meaning: vectors] --> merge
+  merge --> rerank[Reranker: best 6] --> model[AI model] --> answer[Answer with citations]
+```
 
 1. **By words:** SQLite ranks the sections that share words with the question (BM25).
 2. **By meaning:** the question becomes a vector too, and the sections with the closest vectors are found.
