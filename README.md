@@ -51,6 +51,9 @@ cd backend && uv run python scripts/score_model.py
 flowchart LR
   file[Uploaded file] --> split[Read and split at headings] --> db[(SQLite: text and word index)]
   db -->|first search| embed[Embedding model] --> vectors[(Qdrant or SQLite: vectors)]
+  %% Empty space, so GitHub's zoom buttons do not cover the last box
+  vectors ~~~ space["&emsp;&emsp;&emsp;&emsp;&emsp;"]
+  style space fill:none,stroke:none
 ```
 
 1. **Read:** the text is taken out of the uploaded file (up to 20 MB). Each PDF page becomes a section named after its page. Scanned PDFs are refused because they hold no text. The original file is not kept.
@@ -67,6 +70,9 @@ flowchart LR
   question[Question] --> words[By words: SQLite] --> merge[Merge]
   question --> meaning[By meaning: vectors] --> merge
   merge --> rerank[Reranker: best 6] --> model[AI model] --> answer[Answer with citations]
+  %% Empty space, so GitHub's zoom buttons do not cover the last box
+  answer ~~~ space["&emsp;&emsp;&emsp;&emsp;&emsp;"]
+  style space fill:none,stroke:none
 ```
 
 1. **By words:** SQLite ranks the sections that share words with the question (BM25).
