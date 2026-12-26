@@ -235,9 +235,12 @@ class PlannerService:
             raise last_error
 
         # Search is a second opinion: it adds close matches and decides what the planner reads first.
+        # A document replaced during the scan has new sections, which this run has not checked.
+        scanned = {section.id for section in sections}
         by_relevance = [
             section.id
             for section in await self._search.search(change.project_id, state.request, len(sections))
+            if section.id in scanned
         ]
         for section_id in by_relevance[:_SECOND_OPINION_LIMIT]:
             affected.setdefault(

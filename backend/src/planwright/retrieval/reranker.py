@@ -6,12 +6,16 @@ scripts/score_search.py.
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
+from planwright.core.errors import ModelError
+
 logger = logging.getLogger(__name__)
 MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
+_RETRY_AFTER_SECONDS = 300
 
 
 class Reranker:
@@ -19,12 +23,22 @@ class Reranker:
         self._cache_dir = cache_dir
         self._model: TextCrossEncoder | None = None
         self._loading = asyncio.Lock()
+        self._retry_at = 0.0
 
     async def load(self) -> TextCrossEncoder:
         """Downloads the model (about 80 MB) the first time."""
         async with self._loading:
             if self._model is None:
-                self._model = await asyncio.to_thread(TextCrossEncoder, MODEL, cache_dir=str(self._cache_dir))
+                # Without a connection each attempt takes many seconds, so not on every question.
+                if time.monotonic() < self._retry_at:
+                    raise ModelError("The reranker did not load a moment ago.")
+                try:
+                    self._model = await asyncio.to_thread(
+                        TextCrossEncoder, MODEL, cache_dir=str(self._cache_dir)
+                    )
+                except Exception:
+                    self._retry_at = time.monotonic() + _RETRY_AFTER_SECONDS
+                    raise
         return self._model
 
     async def order(self, question: str, texts: list[str]) -> list[int]:

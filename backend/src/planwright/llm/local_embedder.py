@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastembed import TextEmbedding
@@ -18,15 +19,15 @@ class LocalEmbedder:
         self.model = model
         self._cache_dir = cache_dir
         self._embedding: TextEmbedding | None = None
-        self._lock = asyncio.Lock()
+        # One thread: a cancelled request cannot stop its work, so the next one has to wait for it.
+        self._thread = ThreadPoolExecutor(max_workers=1)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        async with self._lock:
-            try:
-                return await asyncio.to_thread(self._embed, texts)
-            except Exception as error:
-                logger.warning("Local embedding failed: %s", type(error).__name__)
-                raise ModelError("The local search model did not load.") from error
+        try:
+            return await asyncio.get_running_loop().run_in_executor(self._thread, self._embed, texts)
+        except Exception as error:
+            logger.warning("Local embedding failed: %s", type(error).__name__)
+            raise ModelError("The local search model did not load.") from error
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
         if self._embedding is None:

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import Headers
 from starlette.requests import cookie_parser
 from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from planwright.api.dependencies import AppContext, get_context
 from planwright.core.errors import WrongPasswordError
@@ -20,6 +20,7 @@ SESSION_PATH = "/api/session"
 # The prefix makes browsers insist on HTTPS and on this exact host.
 COOKIE = "__Host-planwright"
 SESSION_SECONDS = 30 * 24 * 60 * 60
+_MAX_SIGN_IN_BYTES = 4_096
 
 
 class SignIn(BaseModel):
@@ -92,4 +93,30 @@ class PasswordMiddleware:
         token = cookie_parser(headers.get("cookie", "")).get(COOKIE, "")
         if scope["path"] != SESSION_PATH and not _is_valid(token, self._password):
             return await JSONResponse({"detail": "Sign in to continue."}, 401)(scope, receive, send)
+        if scope["path"] == SESSION_PATH:
+            body = await _read_small_body(receive)
+            if body is None:
+                return await JSONResponse({"detail": "This request is too large."}, 413)(scope, receive, send)
+            receive = _replay(body, receive)
         await self._app(scope, receive, send)
+
+
+async def _read_small_body(receive: Receive) -> bytes | None:
+    """Anyone can call the sign-in address, so it must not hold a huge request in memory."""
+    body = b""
+    while True:
+        message = await receive()
+        body += message.get("body", b"")
+        if len(body) > _MAX_SIGN_IN_BYTES:
+            return None
+        if not message.get("more_body", False):
+            return body
+
+
+def _replay(body: bytes, receive: Receive) -> Receive:
+    messages = [{"type": "http.request", "body": body, "more_body": False}]
+
+    async def replay() -> Message:
+        return messages.pop() if messages else await receive()
+
+    return replay

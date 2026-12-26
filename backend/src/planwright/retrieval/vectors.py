@@ -27,7 +27,7 @@ class VectorStore(Protocol):
         self, model: str, project_id: int, sections: list[Section], query: list[float], limit: int
     ) -> list[int]: ...
 
-    async def forget_project(self, project_id: int) -> None: ...
+    async def keep_only(self, project_id: int, sections: list[Section]) -> None: ...
 
 
 class SqliteVectors:
@@ -50,7 +50,7 @@ class SqliteVectors:
     ) -> list[int]:
         return rank_by_similarity(query, self._documents.embeddings(project_id, model), limit)
 
-    async def forget_project(self, project_id: int) -> None:
+    async def keep_only(self, project_id: int, sections: list[Section]) -> None:
         pass
 
 
@@ -118,11 +118,15 @@ class QdrantVectors:
             )
         return [section_ids[str(point.id)] for point in found.points if str(point.id) in section_ids]
 
-    async def forget_project(self, project_id: int) -> None:
+    async def keep_only(self, project_id: int, sections: list[Section]) -> None:
+        unwanted = _of_project(project_id)
+        if sections:
+            wanted = {_point_id(project_id, section) for section in sections}
+            unwanted.must_not = [models.HasIdCondition(has_id=list(wanted))]
         async with _explained():
             for collection in (await self._client.get_collections()).collections:
                 if collection.name.startswith("sections_"):
-                    selector = models.FilterSelector(filter=_of_project(project_id))
+                    selector = models.FilterSelector(filter=unwanted)
                     await self._client.delete(collection.name, selector, wait=True)
 
 

@@ -64,6 +64,12 @@ def test_a_made_up_session_is_refused(hosted, token):
     assert hosted.get("/api/projects", headers=headers).status_code == 401
 
 
+def test_sign_in_refuses_a_large_request(hosted):
+    parts = iter([b'{"password": "', *[b"a" * 1_000] * 10, b'"}'])
+    response = hosted.post("/api/session", content=parts, headers={"Content-Type": "application/json"})
+    assert response.status_code == 413
+
+
 def test_a_session_expires(hosted, monkeypatch):
     sign_in(hosted)
     later = time.time() + SESSION_SECONDS + 1

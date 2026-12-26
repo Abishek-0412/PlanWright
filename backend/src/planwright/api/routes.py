@@ -1,3 +1,4 @@
+import logging
 import uuid
 from pathlib import PurePath
 from typing import get_args
@@ -28,7 +29,12 @@ from planwright.api.schemas import (
     SystemStatus,
 )
 from planwright.api.streaming import stream_job
-from planwright.core.errors import ModelNotConfiguredError, NotFoundError, UnreadableFileError
+from planwright.core.errors import (
+    ModelNotConfiguredError,
+    NotFoundError,
+    UnreadableFileError,
+    VectorStoreError,
+)
 from planwright.domain import Document, ItemKind, Project, Section
 from planwright.ingestion.codebase import Codebase, resolve_code_folder
 from planwright.ingestion.extract import SUPPORTED_SUFFIXES, extract_text
@@ -43,6 +49,7 @@ from planwright.services.handoff import render_handoff
 from planwright.services.mapping import MappingService
 from planwright.services.planner import PlannerService
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
@@ -87,7 +94,7 @@ async def delete_project(
     vectors: VectorStore = Depends(get_vectors),
 ) -> None:
     projects.get(project_id)
-    await vectors.forget_project(project_id)
+    await vectors.keep_only(project_id, [])
     projects.delete(project_id)
 
 
@@ -145,8 +152,18 @@ def upload_document(
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-def delete_document(document_id: int, documents: DocumentRepository = Depends(get_documents)) -> None:
+async def delete_document(
+    document_id: int,
+    documents: DocumentRepository = Depends(get_documents),
+    vectors: VectorStore = Depends(get_vectors),
+) -> None:
+    project_id = documents.get(document_id).project_id
+    # Deleted before anything is awaited, so a copy uploaded in the meantime is never the one deleted.
     documents.delete(document_id)
+    try:
+        await vectors.keep_only(project_id, documents.sections(project_id))
+    except VectorStoreError as error:
+        logger.warning("Vectors of a deleted document were not removed yet: %s", error)
 
 
 @router.get("/projects/{project_id}/sections")

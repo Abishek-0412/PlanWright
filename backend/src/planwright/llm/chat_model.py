@@ -108,18 +108,24 @@ class LangChainModel:
         ]
         prompt = [SystemMessage(system), *history]
 
-        async def begin(model: BaseChatModel) -> tuple[BaseMessage, AsyncIterator[BaseMessage]]:
+        async def begin(model: BaseChatModel) -> tuple[str, AsyncIterator[BaseMessage]]:
             chunks = aiter(model.astream(prompt))
-            return await anext(chunks), chunks
+            async for chunk in chunks:
+                _add_usage(usage, chunk)
+                if text := str(chunk.text):
+                    return text, chunks
+            raise ModelError("The model sent an empty answer. Try again.")
 
         try:
             # Another model can take over only until the first words have been shown.
-            chunk, rest = await _first_answer(self._models["reader"], begin, self._timeout_seconds)
-            while chunk is not None:
+            first_words, rest = await _first_answer(self._models["reader"], begin, self._timeout_seconds)
+            yield first_words
+            async for chunk in rest:
                 _add_usage(usage, chunk)
                 if text := str(chunk.text):
                     yield text
-                chunk = await anext(rest, None)
+        except ModelError:
+            raise
         except Exception as error:
             raise _to_model_error(error, self._explain) from error
 
